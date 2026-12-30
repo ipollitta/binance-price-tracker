@@ -18,6 +18,9 @@ import static org.mockito.Mockito.when;
 
 import java.time.OffsetDateTime;
 import java.util.Optional;
+import com.example.binance.exception.BinanceApiException;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class PriceServiceTest {
@@ -72,7 +75,7 @@ class PriceServiceTest {
                 OffsetDateTime.parse("2026-12-30T23:59:59Z");
 
         when(priceRepository.findAveragePriceBetween(from, to))
-                .thenReturn(Optional.of(460.50));
+                .thenReturn(Optional.of(new BigDecimal("460.5")));
 
         // Act
         Optional<BigDecimal> result =
@@ -124,10 +127,9 @@ class PriceServiceTest {
         assertTrue(result.isPresent());
         assertEquals("UPWARD", result.get().trend());
 
-        assertEquals(
-                0,
-                new BigDecimal("10.00").compareTo(result.get().change())
-        );
+        assertEquals("BNBUSDT", result.get().symbol());
+        assertEquals(from.toLocalDate(), result.get().start_date());
+        assertEquals(to.toLocalDate(), result.get().end_date());
     }
 
     @Test
@@ -163,10 +165,9 @@ class PriceServiceTest {
 
         assertTrue(result.isPresent());
         assertEquals("DOWNWARD", result.get().trend());
-        assertEquals(
-                0,
-                new BigDecimal("-10.00").compareTo(result.get().change())
-        );
+        assertEquals("BNBUSDT", result.get().symbol());
+        assertEquals(from.toLocalDate(), result.get().start_date());
+        assertEquals(to.toLocalDate(), result.get().end_date());
     }
 
     @Test
@@ -191,5 +192,45 @@ class PriceServiceTest {
         assertTrue(result.isEmpty());
     }
 
+    @Test
+    void fetchAndSavePrice_shouldThrowExceptionWhenPriceIsEmpty() {
 
+        BinanceAvgPriceResponse response =
+                new BinanceAvgPriceResponse(
+                        5,
+                        "",
+                        1767000000000L
+                );
+
+        when(binanceClient.getAveragePrice("BNBUSDT"))
+                .thenReturn(response);
+
+        assertThrows(
+                BinanceApiException.class,
+                () -> priceService.fetchAndSavePrice("BNBUSDT")
+        );
+
+        verify(priceRepository, never()).save(any(Price.class));
+    }
+
+    @Test
+    void fetchAndSavePrice_shouldThrowExceptionWhenPriceIsInvalid() {
+
+        BinanceAvgPriceResponse response =
+                new BinanceAvgPriceResponse(
+                        5,
+                        "invalid",
+                        1767000000000L
+                );
+
+        when(binanceClient.getAveragePrice("BNBUSDT"))
+                .thenReturn(response);
+
+        assertThrows(
+                BinanceApiException.class,
+                () -> priceService.fetchAndSavePrice("BNBUSDT")
+        );
+
+        verify(priceRepository, never()).save(any(Price.class));
+    }
 }

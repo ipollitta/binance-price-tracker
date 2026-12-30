@@ -16,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import com.example.binance.dto.PriceTrendResponse;
+import com.example.binance.dto.PriceHistoryPageResponse;
 
 @RestController
 @RequestMapping("/api/v1/prices")
@@ -49,18 +50,14 @@ public class PriceController {
     ) {
         return priceService.getAveragePrice(from, to)
                 .map(average -> ResponseEntity.ok(
-                        new AveragePriceResponse(
-                                "BNBUSDT",
-                                average,
-                                from,
-                                to
-                        )
+                        new AveragePriceResponse(average)
                 ))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+
     @GetMapping
-    public ResponseEntity<Page<PriceHistoryResponse>> getPriceHistory(
+    public ResponseEntity<PriceHistoryPageResponse> getPriceHistory(
             @RequestParam OffsetDateTime from,
             @RequestParam OffsetDateTime to,
             @RequestParam(defaultValue = "0") int page,
@@ -92,8 +89,17 @@ public class PriceController {
                 price.getFetchedAt()
         ));
 
-        return ResponseEntity.ok(result);
+        PriceHistoryPageResponse response = new PriceHistoryPageResponse(
+                result.getContent(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.hasNext()
+        );
+
+        return ResponseEntity.ok(response);
     }
+
 
     @GetMapping("/trend")
     public ResponseEntity<PriceTrendResponse> getPriceTrend(

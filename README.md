@@ -21,10 +21,11 @@ A Spring Boot application that periodically retrieves the average trading price 
 - Configurable polling interval.
 - Persistent price storage in PostgreSQL.
 - REST API for retrieving the latest price.
-- Average price calculation over a specified period.
+- Average price calculation using `BigDecimal`.
 - Paginated price history.
-- Price trend analysis.
+- Price trend analysis (`UPWARD`, `DOWNWARD`, `FLAT`).
 - Input validation and centralized exception handling.
+- Configurable connection and read timeouts.
 - Application logging.
 
 ## Requirements
@@ -44,7 +45,11 @@ POSTGRES_PASSWORD=your_password
 BINANCE_POLL_INTERVAL=PT30S
 ```
 
-The polling interval uses the ISO-8601 duration format. For example, `PT30S` means 30 seconds.
+The polling interval uses the ISO-8601 duration format:
+
+- `PT30S` — 30 seconds.
+- `PT1M` — 1 minute.
+- `PT5M` — 5 minutes.
 
 The `.env` file is excluded from Git. Use `.env.example` as a configuration template.
 
@@ -52,7 +57,7 @@ The `.env` file is excluded from Git. Use `.env.example` as a configuration temp
 
 ### 1. Configure environment variables
 
-Create `.env` in the project root using the example above.
+Create the `.env` file in the project root using the example above.
 
 ### 2. Start PostgreSQL
 
@@ -96,52 +101,131 @@ docker compose down -v
 
 ## REST API
 
-Base URL: `/api/v1/prices`
+Base URL:
 
-All timestamps must use ISO-8601 format with a timezone offset, for example:
+`http://localhost:8080/api/v1/prices`
+
+All timestamps must use ISO-8601 format with a timezone, for example:
 
 `2026-12-30T10:00:00Z`
 
-### Get the latest price
+### 1. Get the latest price
 
-`GET /api/v1/prices/latest`
+**Endpoint:**
+
+```http
+GET /api/v1/prices/latest
+```
 
 Returns the most recently stored price.
 
-### Get average price
+Example response:
 
-`GET /api/v1/prices/average?from={from}&to={to}`
+```json
+{
+  "symbol": "BNBUSDT",
+  "price": 850.25,
+  "fetchedAt": "2026-12-30T10:00:00Z"
+}
+```
+
+### 2. Get average price
+
+**Endpoint:**
+
+```http
+GET /api/v1/prices/average?from={from}&to={to}
+```
 
 Calculates the average price between two timestamps.
 
-Example:
+Example request:
 
-`GET /api/v1/prices/average?from=2026-12-30T10:00:00Z&to=2026-12-30T12:00:00Z`
+```http
+GET /api/v1/prices/average?from=2026-12-30T10:00:00Z&to=2026-12-30T12:00:00Z
+```
 
-### Get price history
+Example response:
 
-`GET /api/v1/prices?from={from}&to={to}&page=0&size=10`
+```json
+{
+  "averagePrice": 850.25
+}
+```
+
+### 3. Get price history
+
+**Endpoint:**
+
+```http
+GET /api/v1/prices?from={from}&to={to}&page=0&size=10
+```
 
 Returns paginated price history for the specified period, sorted by timestamp in descending order.
 
 Parameters:
+
 - `from` — start of the period (required).
 - `to` — end of the period (required).
 - `page` — page number, starting from 0 (default: 0).
 - `size` — number of records per page (default: 10, maximum: 100).
 
-### Get price trend
+Example response:
 
-`GET /api/v1/prices/trend?from={from}&to={to}`
+```json
+{
+  "items": [
+    {
+      "symbol": "BNBUSDT",
+      "price": 850.25,
+      "fetchedAt": "2026-12-30T12:00:00Z"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "price": 849.90,
+      "fetchedAt": "2026-12-30T11:59:30Z"
+    }
+  ],
+  "page": 0,
+  "size": 10,
+  "totalElements": 2,
+  "hasNext": false
+}
+```
 
-Returns the first and last prices in the period, their difference, and the trend direction (`UPWARD`, `DOWNWARD`, or `FLAT`).
+### 4. Get price trend
+
+**Endpoint:**
+
+```http
+GET /api/v1/prices/trend?from={from}&to={to}
+```
+
+Analyzes the first and last recorded prices in the specified period and determines the overall trend.
+
+Possible trend values:
+
+- `UPWARD` — the price increased.
+- `DOWNWARD` — the price decreased.
+- `FLAT` — the price remained unchanged.
+
+Example response:
+
+```json
+{
+  "symbol": "BNBUSDT",
+  "start_date": "2026-12-30",
+  "end_date": "2026-12-30",
+  "trend": "UPWARD"
+}
+```
 
 ### HTTP responses
 
 - `200 OK` — request completed successfully.
 - `400 Bad Request` — invalid parameters or date range.
 - `404 Not Found` — no matching price records found.
-- `502 Bad Gateway` — Binance API request failed.
+- `502 Bad Gateway` — external Binance API request failed.
 
 ## Testing
 
@@ -152,6 +236,7 @@ Run all tests:
 ```
 
 The project includes:
+
 - Unit tests for service logic using JUnit 5 and Mockito.
 - Integration tests for repository operations using PostgreSQL.
 
@@ -161,7 +246,9 @@ Liquibase manages database schema changes.
 
 Migration files are located in:
 
-`src/main/resources/db/changelog/`
+```text
+src/main/resources/db/changelog/
+```
 
 ## License
 

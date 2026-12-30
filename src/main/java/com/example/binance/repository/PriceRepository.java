@@ -10,18 +10,19 @@ import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import java.math.BigDecimal;
 
 public interface PriceRepository extends JpaRepository<Price, Long> {
 
     Optional<Price> findTopByOrderByFetchedAtDesc();
 
-    @Query("""
-            SELECT AVG(p.price)
-            FROM Price p
-            WHERE p.fetchedAt >= :from
-            AND p.fetchedAt <= :to
-            """)
-    Optional<Double> findAveragePriceBetween(
+    @Query(value = """
+        SELECT AVG(price)
+        FROM prices
+        WHERE fetched_at >= :from
+        AND fetched_at <= :to
+        """, nativeQuery = true)
+    Optional<BigDecimal> findAveragePriceBetween(
             @Param("from") OffsetDateTime from,
             @Param("to") OffsetDateTime to
     );

@@ -13,6 +13,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.example.binance.dto.PriceTrendResponse;
+import com.example.binance.exception.BinanceApiException;
 
 @Service
 public class PriceService {
@@ -33,7 +34,32 @@ public class PriceService {
         BinanceAvgPriceResponse response =
                 binanceClient.getAveragePrice(symbol);
 
-        BigDecimal price = new BigDecimal(response.price());
+        if (response == null
+                || response.price() == null
+                || response.price().isBlank()) {
+            throw new BinanceApiException(
+                    "Binance returned an empty price response",
+                    null
+            );
+        }
+
+        BigDecimal price;
+
+        try {
+            price = new BigDecimal(response.price());
+        } catch (NumberFormatException exception) {
+            throw new BinanceApiException(
+                    "Binance returned an invalid price",
+                    exception
+            );
+        }
+
+        if (price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BinanceApiException(
+                    "Binance returned a non-positive price",
+                    null
+            );
+        }
 
         OffsetDateTime fetchedAt =
                 OffsetDateTime.now(ZoneOffset.UTC);
@@ -57,8 +83,7 @@ public class PriceService {
             );
         }
 
-        return priceRepository.findAveragePriceBetween(from, to)
-                .map(BigDecimal::valueOf);
+        return priceRepository.findAveragePriceBetween(from, to);
     }
 
     public Page<Price> getPriceHistory(
@@ -78,6 +103,7 @@ public class PriceService {
                 pageable
         );
     }
+
 
     public Optional<PriceTrendResponse> getPriceTrend(
             OffsetDateTime from,
@@ -120,12 +146,10 @@ public class PriceService {
 
         return Optional.of(new PriceTrendResponse(
                 firstPrice.get().getSymbol(),
-                first,
-                last,
-                change,
-                trend,
-                from,
-                to
+                from.toLocalDate(),
+                to.toLocalDate(),
+                trend
         ));
     }
+
 }
