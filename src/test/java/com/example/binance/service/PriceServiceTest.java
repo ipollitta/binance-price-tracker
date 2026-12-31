@@ -3,6 +3,7 @@ package com.example.binance.service;
 import com.example.binance.client.BinanceClient;
 import com.example.binance.dto.BinanceAvgPriceResponse;
 import com.example.binance.entity.Price;
+import com.example.binance.exception.BinanceApiException;
 import com.example.binance.repository.PriceRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,16 +12,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-
-import java.time.OffsetDateTime;
-import java.util.Optional;
-import com.example.binance.exception.BinanceApiException;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class PriceServiceTest {
@@ -37,7 +36,7 @@ class PriceServiceTest {
     @Test
     void fetchAndSavePrice_shouldSavePriceFromBinance() {
 
-        // Arrange
+        //given
         BinanceAvgPriceResponse response =
                 new BinanceAvgPriceResponse(
                         5,
@@ -51,10 +50,10 @@ class PriceServiceTest {
         when(priceRepository.save(any(Price.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
+        //when
         Price result = priceService.fetchAndSavePrice("BNBUSDT");
 
-        // Assert
+        //then
         assertNotNull(result);
         assertEquals("BNBUSDT", result.getSymbol());
         assertEquals(
@@ -67,7 +66,7 @@ class PriceServiceTest {
     @Test
     void getAveragePrice_shouldReturnAveragePrice() {
 
-        // Arrange
+        //given
         OffsetDateTime from =
                 OffsetDateTime.parse("2026-12-29T00:00:00Z");
 
@@ -77,11 +76,11 @@ class PriceServiceTest {
         when(priceRepository.findAveragePriceBetween(from, to))
                 .thenReturn(Optional.of(new BigDecimal("460.5")));
 
-        // Act
+        //when
         Optional<BigDecimal> result =
                 priceService.getAveragePrice(from, to);
 
-        // Assert
+        //then
         assertTrue(result.isPresent());
 
         assertEquals(
@@ -93,7 +92,7 @@ class PriceServiceTest {
     @Test
     void getPriceTrend_shouldReturnUpwardTrend() {
 
-        // Arrange
+        //given
         OffsetDateTime from =
                 OffsetDateTime.parse("2026-12-29T00:00:00Z");
 
@@ -120,10 +119,10 @@ class PriceServiceTest {
                 .findFirstByFetchedAtBetweenOrderByFetchedAtDesc(from, to))
                 .thenReturn(Optional.of(lastPrice));
 
-        // Act
+        //when
         var result = priceService.getPriceTrend(from, to);
 
-        // Assert
+        //then
         assertTrue(result.isPresent());
         assertEquals("UPWARD", result.get().trend());
 

@@ -35,14 +35,6 @@ public class PriceController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    private PriceResponse toResponse(Price price) {
-        return new PriceResponse(
-                price.getSymbol(),
-                price.getPrice(),
-                price.getFetchedAt()
-        );
-    }
-
     @GetMapping("/average")
     public ResponseEntity<AveragePriceResponse> getAveragePrice(
             @RequestParam OffsetDateTime from,
@@ -109,6 +101,14 @@ public class PriceController {
         return priceService.getPriceTrend(from, to)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    private PriceResponse toResponse(Price price) {
+        return new PriceResponse(
+                price.getSymbol(),
+                price.getPrice(),
+                price.getFetchedAt()
+        );
     }
 }
 

@@ -31,8 +31,7 @@ public class PriceService {
 
     public Price fetchAndSavePrice(String symbol) {
 
-        BinanceAvgPriceResponse response =
-                binanceClient.getAveragePrice(symbol);
+        BinanceAvgPriceResponse response = binanceClient.getAveragePrice(symbol);
 
         if (response == null
                 || response.price() == null
@@ -61,11 +60,8 @@ public class PriceService {
             );
         }
 
-        OffsetDateTime fetchedAt =
-                OffsetDateTime.now(ZoneOffset.UTC);
-
+        OffsetDateTime fetchedAt = OffsetDateTime.now(ZoneOffset.UTC);
         Price newPrice = new Price(symbol, price, fetchedAt);
-
         return priceRepository.save(newPrice);
     }
 

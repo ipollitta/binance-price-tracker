@@ -51,7 +51,7 @@ The polling interval uses the ISO-8601 duration format:
 - `PT1M` — 1 minute.
 - `PT5M` — 5 minutes.
 
-The `.env` file is excluded from Git. Use `.env.example` as a configuration template.
+The `.env` file is excluded from Git.
 
 ## Running the application
 
@@ -71,8 +71,6 @@ Check the database status:
 docker compose ps
 ```
 
-PostgreSQL is exposed on port `5433`.
-
 ### 3. Run the application
 
 ```bash
@@ -85,20 +83,6 @@ The application starts at:
 
 Liquibase automatically applies database migrations on application startup.
 
-### 4. Stop PostgreSQL
-
-```bash
-docker compose down
-```
-
-To remove the database volume as well:
-
-```bash
-docker compose down -v
-```
-
-**Warning:** The `-v` option permanently deletes the stored PostgreSQL data.
-
 ## REST API
 
 Base URL:
@@ -108,6 +92,8 @@ Base URL:
 All timestamps must use ISO-8601 format with a timezone, for example:
 
 `2026-12-30T10:00:00Z`
+
+All endpoints use the HTTP `GET` method.
 
 ### 1. Get the latest price
 
@@ -119,7 +105,13 @@ GET /api/v1/prices/latest
 
 Returns the most recently stored price.
 
-Example response:
+**Example request:**
+
+```bash
+curl -i "http://localhost:8080/api/v1/prices/latest"
+```
+
+**Example response:**
 
 ```json
 {
@@ -134,18 +126,23 @@ Example response:
 **Endpoint:**
 
 ```http
-GET /api/v1/prices/average?from={from}&to={to}
+GET /api/v1/prices/average
 ```
 
 Calculates the average price between two timestamps.
 
-Example request:
+**Parameters:**
 
-```http
-GET /api/v1/prices/average?from=2026-12-30T10:00:00Z&to=2026-12-30T12:00:00Z
+- `from` — start of the period (required).
+- `to` — end of the period (required).
+
+**Example request:**
+
+```bash
+curl -i "http://localhost:8080/api/v1/prices/average?from=2026-12-30T10:00:00Z&to=2026-12-30T12:00:00Z"
 ```
 
-Example response:
+**Example response:**
 
 ```json
 {
@@ -158,19 +155,37 @@ Example response:
 **Endpoint:**
 
 ```http
-GET /api/v1/prices?from={from}&to={to}&page=0&size=10
+GET /api/v1/prices
 ```
 
 Returns paginated price history for the specified period, sorted by timestamp in descending order.
 
-Parameters:
+**Parameters:**
 
 - `from` — start of the period (required).
 - `to` — end of the period (required).
 - `page` — page number, starting from 0 (default: 0).
 - `size` — number of records per page (default: 10, maximum: 100).
 
-Example response:
+**Example request — first page:**
+
+```bash
+curl -i "http://localhost:8080/api/v1/prices?from=2026-12-30T10:00:00Z&to=2026-12-30T12:00:00Z&page=0&size=10"
+```
+
+**Example request — second page:**
+
+```bash
+curl -i "http://localhost:8080/api/v1/prices?from=2026-12-30T10:00:00Z&to=2026-12-30T12:00:00Z&page=1&size=10"
+```
+
+**Example request — 20 records per page:**
+
+```bash
+curl -i "http://localhost:8080/api/v1/prices?from=2026-12-30T10:00:00Z&to=2026-12-30T12:00:00Z&page=0&size=20"
+```
+
+**Example response:**
 
 ```json
 {
@@ -198,18 +213,29 @@ Example response:
 **Endpoint:**
 
 ```http
-GET /api/v1/prices/trend?from={from}&to={to}
+GET /api/v1/prices/trend
 ```
 
 Analyzes the first and last recorded prices in the specified period and determines the overall trend.
 
-Possible trend values:
+**Parameters:**
+
+- `from` — start of the period (required).
+- `to` — end of the period (required).
+
+**Example request:**
+
+```bash
+curl -i "http://localhost:8080/api/v1/prices/trend?from=2026-12-30T10:00:00Z&to=2026-12-30T12:00:00Z"
+```
+
+**Possible trend values:**
 
 - `UPWARD` — the price increased.
 - `DOWNWARD` — the price decreased.
 - `FLAT` — the price remained unchanged.
 
-Example response:
+**Example response:**
 
 ```json
 {

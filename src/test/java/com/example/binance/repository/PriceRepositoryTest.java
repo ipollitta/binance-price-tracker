@@ -23,20 +23,19 @@ class PriceRepositoryTest {
 
     @Test
     void savePrice_shouldSavePriceToDatabase() {
-        // Создаём тестовую запись
+        //given
         Price price = new Price(
                 "BNBUSDT",
                 new BigDecimal("850.50"),
                 OffsetDateTime.now(ZoneOffset.UTC)
         );
 
-        // Сохраняем запись в PostgreSQL
+        //when
         Price savedPrice = priceRepository.save(price);
 
-        // Проверяем, что запись получила ID
+        //then
         assertThat(savedPrice.getId()).isNotNull();
 
-        // Проверяем сохранённые данные
         assertThat(savedPrice.getSymbol()).isEqualTo("BNBUSDT");
         assertThat(savedPrice.getPrice())
                 .isEqualByComparingTo("850.50");
